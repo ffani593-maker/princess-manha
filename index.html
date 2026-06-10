@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Princess Manha: 365 Days of Magic</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #ffe4e1, #ffb6c1);
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #4a0e4e;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin: 0;
+            color: #d11a5b;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.8);
+            animation: bounce 2s infinite;
+        }
+
+        .sparkle {
+            color: #ffd700;
+        }
+
+        .stats {
+            background: rgba(255, 255, 255, 0.6);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            margin-top: 10px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 600px;
+            background: white;
+            border: 5px solid #ff69b4;
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .day-title {
+            font-size: 1.8rem;
+            color: #ff1493;
+            margin-bottom: 10px;
+        }
+
+        .task-card {
+            background: #fff0f5;
+            border: 2px dashed #ff69b4;
+            border-radius: 20px;
+            padding: 20px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+
+        .interactive-zone {
+            margin: 15px 0;
+            min-height: 80px;
+        }
+
+        button {
+            background: linear-gradient(to bottom, #ff69b4, #ff1493);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            font-family: 'Comic Sans MS', sans-serif;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #b01060;
+            transition: all 0.1s ease;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #b01060;
+        }
+
+        .btn-disabled {
+            background: #ccc !important;
+            box-shadow: 0 5px 0 #999 !important;
+            cursor: not-allowed;
+        }
+
+        .toy-item {
+            font-size: 3rem;
+            cursor: pointer;
+            display: inline-block;
+            margin: 10px;
+            transition: transform 0.2s;
+        }
+
+        .toy-item:hover {
+            transform: scale(1.2) rotate(10deg);
+        }
+
+        .color-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 10px;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            position: absolute;
+            top: -10px;
+            z-index: 999;
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span class="sparkle">✨</span> PRINCESS MANHA <span class="sparkle">✨</span></h1>
+        <div class="stats">🌟 Royal Tiaras Earned: <span id="tiara-count">0</span></div>
+    </header>
+
+    <div class="game-container">
+        <div class="day-title" id="current-day-label">Day 1 Challenge</div>
+        
+        <div class="task-card">
+            <div id="task-text">Loading princess task...</div>
+            <div class="interactive-zone" id="game-play-area"></div>
+        </div>
+
+        <button id="action-btn" onclick="completeTask()">I Did It! 👑</button>
+    </div>
+
+    <script>
+        // Game State System
+        let currentDay = parseInt(localStorage.getItem('manha_game_day')) || 1;
+        let totalTiaras = parseInt(localStorage.getItem('manha_tiaras')) || 0;
+        let taskCompletedToday = false;
+
+        // Daily Task Database (Expandable to 365 Days)
+        const dailyTasks = {
+            1: {
+                text: "Princess Manha needs her crown sparkling clean! Click the Tiara 3 times to polish it!",
+                type: "clicker",
+                target: 3,
+                current: 0,
+                render: function() {
+                    const area = document.getElementById('game-play-area');
+                    area.innerHTML = `<div id='interactive-tiara' style='font-size:4rem; cursor:pointer; user-select:none;'>👑</div>
+                                      <div id='click-count' style='font-size:1rem; margin-top:5px;'>Polished: 0/3</div>`;
+                    
+                    let count = 0;
+                    document.getElementById('interactive-tiara').addEventListener('click', () => {
+                        count++;
+                        document.getElementById('click-count').innerText = `Polished: ${count}/3`;
+                        // Visual bump effect
+                        document.getElementById('interactive-tiara').style.transform = 'scale(1.2)';
+                        setTimeout(() => document.getElementById('interactive-tiara').style.transform = 'scale(1)', 100);
+                        
+                        if(count >= 3) {
+                            enableActionButton();
+                        }
+                    });
+                }
+            },
+            2: {
+                text: "Time to clean up the royal playroom! Click the messy toys to put them away!",
+                type: "cleanup",
+                render: function() {
+                    const area = document.getElementById('game-play-area');
+                    area.innerHTML = `
+                        <span class="toy-item" id="toy1" onclick="this.style.visibility='hidden'; checkToys()">🧸</span>
+                        <span class="toy-item" id="toy2" onclick="this.style.visibility='hidden'; checkToys()">🎨</span>
+                        <span class="toy-item" id="toy3" onclick="this.style.visibility='hidden'; checkToys()">🦄</span>
+                    `;
+                    window.checkToys = function() {
+                        const t1 = document.getElementById('toy1').style.visibility === 'hidden';
+                        const t2 = document.getElementById('toy2').style.visibility === 'hidden';
+                        const t3 = document.getElementById('toy3').style.visibility === 'hidden';
+                        if(t1 && t2 && t3) {
+                            enableActionButton();
+                        }
+                    }
+                }
+            },
+            3: {
+                text: "Pick the perfect Pink dress color for Princess Manha's grand ball today!",
+                type: "colorpicker",
+                render: function() {
+                    const area = document.getElementById('game-play-area');
+                    area.innerHTML = `
+                        <div class="color-circle" style="background:#32cd32;" onclick="alert('That is lovely green, but let\'s find Pink!')"></div>
+                        <div class="color-circle" style="background:#ff1493;" onclick="selectColor(this)"></div>
+                        <div class="color-circle" style="background:#1e90ff;" onclick="alert('Beautiful blue! Try again for Princess Pink!')"></div>
+                    `;
+                    window.selectColor = function(element) {
+                        element.style.border = "3px solid #4a0e4e";
+                        enableActionButton();
+                    }
+                }
+            },
+            4: {
+                text: "Feed Princess Manha's magical pet unicorn! Click the golden apple 🍏",
+                type: "feed",
+                render: function() {
+                    const area = document.getElementById('game-play-area');
+                    area.innerHTML = `
+                        <div style="font-size:3.5rem; display:inline-block; margin-right:20px;">🦄</div>
+                        <div class="toy-item" id="apple" onclick="this.style.transform='translateX(30px) scale(0)'; setTimeout(()=>enableActionButton(), 500)">🍏</div>
+                    `;
+                }
+            },
+            5: {
+                text: "Wave your magic wand to wake up the enchanted butterfly! Tap it!",
+                type: "tap",
+                render: function() {
+                    const area = document.getElementById('game-play-area');
+                    area.innerHTML = `<div class="toy-item" style="font-size:4rem;" onclick="this.innerText='🦋'; enableActionButton();">🐛</div>`;
+                }
+            }
+        };
+
+        // Initialize and Load Current Day
+        function loadDay() {
+            document.getElementById('tiara-count').innerText = totalTiaras;
+            
+            // Loop code back to Day 1 if they pass demo bounds
+            let displayDay = currentDay;
+            if (!dailyTasks[displayDay]) {
+                displayDay = ((currentDay - 1) % 5) + 1; 
+            }
+
+            document.getElementById('current-day-label').innerText = `Day ${currentDay} Challenge`;
+            document.getElementById('task-text').innerText = dailyTasks[displayDay].text;
+            
+            // Lock active button until mini-game criteria is satisfied
+            const btn = document.getElementById('action-btn');
+            btn.className = "btn-disabled";
+            btn.disabled = true;
+            btn.innerText = "Complete the Task! ✨";
+
+            // Run mini-game interactive visual element
+            dailyTasks[displayDay].render();
+        }
+
+        function enableActionButton() {
+            const btn = document.getElementById('action-btn');
+            btn.className = "";
+            btn.disabled = false;
+            btn.innerText = "I Did It! 👑";
+        }
+
+        // Celebrate task completion and unlock next day
+        function completeTask() {
+            totalTiaras += 1;
+            currentDay += 1;
+            
+            localStorage.setItem('manha_game_day', currentDay);
+            localStorage.setItem('manha_tiaras', totalTiaras);
+            
+            spawnConfetti();
+            
+            setTimeout(() => {
+                loadDay();
+            }, 2000);
+        }
+
+        function spawnConfetti() {
+            for(let i=0; i<40; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = ['#ff69b4','#ff1493','#ffb6c1','#ffd700','#87cefa'][Math.floor(Math.random()*5)];
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                confetti.style.width = Math.random() * 8 + 5 + 'px';
+                confetti.style.height = confetti.style.width;
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        // Boot up game
+        loadDay();
+    </script>
+</body>
+</html>
